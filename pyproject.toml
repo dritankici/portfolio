@@ -1,0 +1,93 @@
+[project]
+name = "triangulum"
+version = "0.1.0"
+description = "Unified document processing pipeline: digitalise → translate → publish"
+readme = "README.md"
+authors = [
+    { name = "Dritan Kiçi", email = "dritankici@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    # core
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "typer>=0.12",
+    "rich>=13.7",
+    "structlog>=24.1",
+    # digitalisation
+    "pypdf>=4.2",
+    "pdfminer-six>=20231228",
+    "pdf2image>=1.17",
+    "pillow>=10.3",
+    "pytesseract>=0.3.10",
+    # translation
+    "httpx>=0.27",
+    "deepl>=1.18",
+    "litellm>=1.40",
+    "sqlmodel>=0.0.19",
+    # publishing
+    "weasyprint>=62.0",
+    "ebooklib>=0.18",
+    "python-docx>=1.1",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+ocr-gpu = ["easyocr>=1.7"]
+api = ["fastapi>=0.111", "uvicorn[standard]>=0.30"]
+all = ["triangulum[ocr-gpu,api]"]
+
+[project.scripts]
+triangulum = "triangulum.cli.app:main"
+
+[project.entry-points."triangulum.ocr_providers"]
+tesseract = "triangulum.digitalisation.providers.tesseract:TesseractProvider"
+passthrough = "triangulum.digitalisation.providers.passthrough:PassthroughProvider"
+
+[project.entry-points."triangulum.translation_providers"]
+deepl = "triangulum.translation.providers.deepl:DeepLProvider"
+libretranslate = "triangulum.translation.providers.libretranslate:LibreTranslateProvider"
+llm = "triangulum.translation.providers.llm:LlmProvider"
+
+[project.entry-points."triangulum.publish_providers"]
+pdf = "triangulum.publishing.providers.pdf:PdfPublisher"
+epub = "triangulum.publishing.providers.epub:EpubPublisher"
+docx = "triangulum.publishing.providers.docx:DocxPublisher"
+html = "triangulum.publishing.providers.html:HtmlPublisher"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "respx>=0.21",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/triangulum"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "--cov=triangulum --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["src/triangulum"]
